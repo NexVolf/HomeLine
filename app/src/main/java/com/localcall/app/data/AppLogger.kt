@@ -34,11 +34,11 @@ data class PopupDiagnosticSnapshot(
 )
 
 /**
- * Rolling 1 MB diagnostic logger for LocalCall + dedicated 100-line LocalCallPopup trace ring buffer.
+ * Rolling 1 MB diagnostic logger for HomeLine + dedicated 100-line HomeLinePopup trace ring buffer.
  * Async single-thread writer keeps audio, discovery, and UI threads completely non-blocking.
  */
 object AppLogger {
-    const val TAG_POPUP = "LocalCallPopup"
+    const val TAG_POPUP = "HomeLinePopup"
     private const val MAX_LOG_BYTES = 1_048_576L // 1 MB rolling cap
     private const val MAX_MEMORY_LINES = 150
     private const val MAX_POPUP_LINES = 100
@@ -47,7 +47,7 @@ object AppLogger {
     private var logFile: File? = null
 
     private val writerExecutor = Executors.newSingleThreadExecutor { r ->
-        Thread(r, "LocalCallLogger").apply { isDaemon = true }
+        Thread(r, "HomeLineLogger").apply { isDaemon = true }
     }
     private val recentLines = ArrayDeque<String>(MAX_MEMORY_LINES + 10)
     private val popupLines = ArrayDeque<String>(MAX_POPUP_LINES + 4)
@@ -67,7 +67,7 @@ object AppLogger {
         writerExecutor.execute {
             runCatching {
                 if (!dir.exists()) dir.mkdirs()
-                logFile = File(dir, "localcall.log")
+                logFile = File(dir, "homeline.log")
             }
         }
     }
@@ -155,18 +155,18 @@ object AppLogger {
         val appCtx = context.applicationContext
         val dir = File(appCtx.filesDir, "logs")
         if (!dir.exists()) dir.mkdirs()
-        val activeFile = logFile ?: File(dir, "localcall.log")
-        val exportFile = File(dir, "localcall_debug_logs.txt")
+        val activeFile = logFile ?: File(dir, "homeline.log")
+        val exportFile = File(dir, "homeline_debug_logs.txt")
         return runCatching {
             val baseText = if (activeFile.exists() && activeFile.length() > 0L) {
                 activeFile.readText(Charsets.UTF_8)
             } else {
                 getRecentLinesSnapshot().joinToString("\n")
-                    .ifBlank { "LocalCall log started (${Date()})" }
+                    .ifBlank { "HomeLine log started (${Date()})" }
             }
             val popupSection = buildString {
                 appendLine()
-                appendLine("=== Last 100 LocalCallPopup Logs ===")
+                appendLine("=== Last 100 HomeLinePopup Logs ===")
                 val lines = getPopupLogsSnapshot()
                 if (lines.isEmpty()) {
                     appendLine("(no popup events recorded)")

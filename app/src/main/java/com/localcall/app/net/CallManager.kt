@@ -107,7 +107,7 @@ class CallManager(
     private val wifiManager = appContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
 
     private val callWakeLock: PowerManager.WakeLock = powerManager
-        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "LocalCall:ActiveCallWakeLock")
+        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "HomeLine:ActiveCallWakeLock")
         .apply { setReferenceCounted(false) }
 
     @Suppress("DEPRECATION")
@@ -120,7 +120,7 @@ class CallManager(
     private val callWifiLock: WifiLockHelper = WifiLockHelper(wifiManager, wifiLockMode)
 
     private class WifiLockHelper(wifiManager: WifiManager, mode: Int) {
-        private val lock = wifiManager.createWifiLock(mode, "LocalCall:ActiveCallWifiLock")
+        private val lock = wifiManager.createWifiLock(mode, "HomeLine:ActiveCallWifiLock")
             .apply { setReferenceCounted(false) }
 
         fun acquire() {
@@ -633,7 +633,7 @@ class CallManager(
                 simulatedCallId = testId
                 _callState.value = CallState.Incoming(
                     callId = testId,
-                    peerUuid = "test-peer-localcall",
+                    peerUuid = "test-peer-homeline",
                     peerName = modeLabel,
                     peerIp = "127.0.0.1",
                     peerTcpPort = NetworkPorts.TCP_SIGNALING_PORT,
@@ -641,7 +641,7 @@ class CallManager(
                 )
                 triggerIncomingAlertChain(
                     callId = testId,
-                    peerUuid = "test-peer-localcall",
+                    peerUuid = "test-peer-homeline",
                     peerName = modeLabel,
                     peerIp = "127.0.0.1",
                     settings = settings,
@@ -2121,6 +2121,6 @@ class CallManager(
     }
 
     companion object {
-        private const val TAG = "LocalCallMgr"
+        private const val TAG = "HomeLineMgr"
     }
 }

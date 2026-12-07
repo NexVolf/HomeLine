@@ -22,7 +22,7 @@ import java.net.NetworkInterface
 object NetworkPorts {
     const val UDP_DISCOVERY_PORT = 45454
     const val TCP_SIGNALING_PORT = 45455
-    const val NSD_SERVICE_TYPE = "_localcall._tcp"
+    const val NSD_SERVICE_TYPE = "_homeline._tcp"
     const val DIRECT_CONNECT_TIMEOUT_MS = 3_000
     const val CALL_ANSWER_TIMEOUT_MS = 30_000L
     const val SIGNALING_PING_INTERVAL_MS = 5_000L

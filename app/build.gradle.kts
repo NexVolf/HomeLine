@@ -9,14 +9,47 @@ android {
     namespace = "com.localcall.app"
     compileSdk = 34
 
+    // Version formula: git tag vMAJOR.MINOR.PATCH -> versionCode = MAJOR * 10000 + MINOR * 100 + PATCH
+    val resolvedVersionName = providers.gradleProperty("versionName").orNull
+        ?.trim()
+        ?.removePrefix("v")
+        ?.takeIf { it.isNotEmpty() }
+        ?: "1.0.0"
+    val resolvedVersionCode = providers.gradleProperty("versionCode").orNull
+        ?.trim()
+        ?.toIntOrNull()
+        ?.takeIf { it > 0 }
+        ?: 10000
+
+    val keystorePath = System.getenv("KEYSTORE_PATH")?.trim().orEmpty()
+    val keystorePassword = System.getenv("KEYSTORE_PASSWORD").orEmpty()
+    val keyAliasEnv = System.getenv("KEY_ALIAS")?.trim().orEmpty()
+    val keyPasswordEnv = System.getenv("KEY_PASSWORD").orEmpty()
+    val hasReleaseSigning = keystorePath.isNotEmpty() &&
+        file(keystorePath).exists() &&
+        keystorePassword.isNotEmpty() &&
+        keyAliasEnv.isNotEmpty() &&
+        keyPasswordEnv.isNotEmpty()
+
     defaultConfig {
         applicationId = "com.localcall.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = resolvedVersionCode
+        versionName = resolvedVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = keystorePassword
+                keyAlias = keyAliasEnv
+                keyPassword = keyPasswordEnv
+            }
+        }
     }
 
     buildTypes {
@@ -26,6 +59,11 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            signingConfig = if (hasReleaseSigning) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

@@ -34,7 +34,7 @@ class WatchdogWorker(
     }
 
     companion object {
-        private const val WORK_NAME = "LocalCallServiceWatchdog"
+        private const val WORK_NAME = "HomeLineServiceWatchdog"
 
         fun schedule(context: Context) {
             val request = PeriodicWorkRequestBuilder<WatchdogWorker>(
@@ -42,7 +42,9 @@ class WatchdogWorker(
                 TimeUnit.MINUTES
             ).build()
 
-            WorkManager.getInstance(context.applicationContext).enqueueUniquePeriodicWork(
+            val wm = WorkManager.getInstance(context.applicationContext)
+            wm.cancelUniqueWork("LocalCallServiceWatchdog")
+            wm.enqueueUniquePeriodicWork(
                 WORK_NAME,
                 ExistingPeriodicWorkPolicy.KEEP,
                 request

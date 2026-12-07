@@ -84,7 +84,7 @@ object LocalCallTelecomManager {
         return runCatching {
             val handle = accountHandle(appCtx)
             val safeUser = peerUuid.filter { it.isLetterOrDigit() || it == '-' }.ifEmpty { "peer" }
-            val uri = Uri.fromParts(PhoneAccount.SCHEME_SIP, "$safeUser@localcall.local", null)
+            val uri = Uri.fromParts(PhoneAccount.SCHEME_SIP, "$safeUser@homeline.local", null)
             val extras = Bundle().apply {
                 putParcelable(TelecomManager.EXTRA_INCOMING_CALL_ADDRESS, uri)
                 putString(NotificationHelper.EXTRA_CALL_ID, callId)

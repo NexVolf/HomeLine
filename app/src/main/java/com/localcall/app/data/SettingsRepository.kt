@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.localcall.app.model.BatteryMode
@@ -38,7 +39,9 @@ data class UserSettings(
     val dndEnabled: Boolean = false,
     val batteryMode: BatteryMode = BatteryMode.BALANCED,
     val avatarColor: String = "#1C1C1E",
-    val askBeforeRecording: Boolean = false
+    val askBeforeRecording: Boolean = false,
+    val lastUpdateCheckMs: Long = 0L,
+    val dismissedUpdateVersion: String = ""
 )
 
 class SettingsRepository(context: Context) {
@@ -61,6 +64,8 @@ class SettingsRepository(context: Context) {
         val BATTERY_MODE = stringPreferencesKey("battery_mode")
         val AVATAR_COLOR = stringPreferencesKey("avatar_color")
         val ASK_BEFORE_RECORDING = booleanPreferencesKey("ask_before_recording")
+        val LAST_UPDATE_CHECK_MS = longPreferencesKey("last_update_check_ms")
+        val DISMISSED_UPDATE_VERSION = stringPreferencesKey("dismissed_update_version")
     }
 
     val settingsFlow: Flow<UserSettings> = dataStore.data.map { prefs ->
@@ -76,7 +81,9 @@ class SettingsRepository(context: Context) {
             dndEnabled = prefs[Keys.DND_ENABLED] ?: false,
             batteryMode = BatteryMode.fromStored(prefs[Keys.BATTERY_MODE]),
             avatarColor = normalizeHexColor(prefs[Keys.AVATAR_COLOR]) ?: "#1C1C1E",
-            askBeforeRecording = prefs[Keys.ASK_BEFORE_RECORDING] ?: false
+            askBeforeRecording = prefs[Keys.ASK_BEFORE_RECORDING] ?: false,
+            lastUpdateCheckMs = prefs[Keys.LAST_UPDATE_CHECK_MS] ?: 0L,
+            dismissedUpdateVersion = prefs[Keys.DISMISSED_UPDATE_VERSION].orEmpty()
         )
     }.onEach { snapshot ->
         if (snapshot.deviceUuid.isNotBlank() || memCache == null) {
@@ -168,6 +175,17 @@ class SettingsRepository(context: Context) {
     suspend fun setAskBeforeRecording(enabled: Boolean) {
         memCache = memCache?.copy(askBeforeRecording = enabled)
         dataStore.edit { it[Keys.ASK_BEFORE_RECORDING] = enabled }
+    }
+
+    suspend fun recordUpdateCheck(timestampMs: Long = System.currentTimeMillis()) {
+        memCache = memCache?.copy(lastUpdateCheckMs = timestampMs)
+        dataStore.edit { it[Keys.LAST_UPDATE_CHECK_MS] = timestampMs }
+    }
+
+    suspend fun setDismissedUpdateVersion(version: String) {
+        val clean = version.trim()
+        memCache = memCache?.copy(dismissedUpdateVersion = clean)
+        dataStore.edit { it[Keys.DISMISSED_UPDATE_VERSION] = clean }
     }
 
     private fun normalizeHexColor(raw: String?): String? {

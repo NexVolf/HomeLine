@@ -45,6 +45,8 @@ class NotificationHelper(context: Context) {
             notificationManager.notificationChannels.orEmpty().forEach { existing ->
                 if (existing.id == LEGACY_INCOMING_CHANNEL ||
                     existing.id == LEGACY_INCOMING_CHANNEL_V2 ||
+                    existing.id == LEGACY_SERVICE_CHANNEL ||
+                    existing.id == LEGACY_MISSED_CHANNEL ||
                     existing.id.startsWith(LEGACY_INCOMING_PREFIX)
                 ) {
                     notificationManager.deleteNotificationChannel(existing.id)
@@ -416,12 +418,14 @@ class NotificationHelper(context: Context) {
     }
 
     companion object {
-        const val CHANNEL_SERVICE = "localcall_service"
+        const val CHANNEL_SERVICE = "homeline_service"
         const val CHANNEL_INCOMING = "incoming_call_v3"
+        private const val LEGACY_SERVICE_CHANNEL = "localcall_service"
+        private const val LEGACY_MISSED_CHANNEL = "localcall_missed_call"
         private const val LEGACY_INCOMING_CHANNEL = "localcall_incoming_call"
         private const val LEGACY_INCOMING_CHANNEL_V2 = "incoming_call_v2"
         private const val LEGACY_INCOMING_PREFIX = "localcall_incoming_call_v2_"
-        const val CHANNEL_MISSED_CALL = "localcall_missed_call"
+        const val CHANNEL_MISSED_CALL = "homeline_missed_call"
 
         const val NOTIFICATION_ID_SERVICE = 1001
         const val NOTIFICATION_ID_INCOMING = 1002

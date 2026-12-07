@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
@@ -70,6 +71,7 @@ import com.localcall.app.model.BatteryMode
 import com.localcall.app.model.CallState
 import com.localcall.app.net.NetworkPorts
 import com.localcall.app.net.SignalingClient
+import com.localcall.app.net.UpdateChecker
 import com.localcall.app.service.CallService
 import com.localcall.app.service.NotificationHelper
 import com.localcall.app.service.WatchdogWorker
@@ -218,6 +220,36 @@ private fun LocalCallRoot(
     var resumeTick by remember { mutableIntStateOf(0) }
     var queuedCallRequest by remember { mutableStateOf<PendingCallRequest?>(null) }
     var contactSheetSeed by remember { mutableStateOf<SelectedContactSheetSeed?>(null) }
+    var availableUpdate by remember { mutableStateOf<UpdateChecker.Update?>(null) }
+    var isCheckingUpdates by remember { mutableStateOf(false) }
+    var updateStatusMessage by remember { mutableStateOf<String?>(null) }
+
+    val openUpdateDownloadUrl: (String) -> Unit = { url ->
+        runCatching {
+            val viewIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            app.startActivity(viewIntent)
+        }
+    }
+
+    val runManualUpdateCheck: () -> Unit = {
+        if (!isCheckingUpdates) {
+            isCheckingUpdates = true
+            scope.launch {
+                val found = UpdateChecker.checkLatestUpdate()
+                container.settingsRepository.recordUpdateCheck()
+                isCheckingUpdates = false
+                if (found != null) {
+                    availableUpdate = found
+                    updateStatusMessage = "Version ${found.version} available"
+                } else {
+                    availableUpdate = null
+                    updateStatusMessage = "You're up to date"
+                }
+            }
+        }
+    }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -303,6 +335,24 @@ private fun LocalCallRoot(
                 CallService.start(app)
                 WatchdogWorker.schedule(app)
             }
+        }
+    }
+
+    // Check GitHub Releases only when the foreground Recents UI is open and at most once every 24h
+    LaunchedEffect(selectedTab, subRoute, settings?.onboardingCompleted) {
+        val loaded = settings ?: return@LaunchedEffect
+        if (!loaded.onboardingCompleted || selectedTab != MainTab.RECENTS || subRoute != SubRoute.NONE) {
+            return@LaunchedEffect
+        }
+        val now = System.currentTimeMillis()
+        if (now - loaded.lastUpdateCheckMs < UpdateChecker.CHECK_INTERVAL_MS) {
+            return@LaunchedEffect
+        }
+        container.settingsRepository.recordUpdateCheck(now)
+        val found = UpdateChecker.checkLatestUpdate()
+        if (found != null) {
+            availableUpdate = found
+            updateStatusMessage = "Version ${found.version} available"
         }
     }
 
@@ -696,7 +746,13 @@ private fun LocalCallRoot(
                             onClearAll = {
                                 scope.launch { container.peerRepository.clearHistory() }
                             },
-                            onOpenRecordings = { subRoute = SubRoute.RECORDINGS }
+                            onOpenRecordings = { subRoute = SubRoute.RECORDINGS },
+                            availableUpdate = availableUpdate,
+                            dismissedUpdateVersion = effectiveSettings.dismissedUpdateVersion,
+                            onOpenUpdateUrl = openUpdateDownloadUrl,
+                            onDismissUpdate = { ver ->
+                                scope.launch { container.settingsRepository.setDismissedUpdateVersion(ver) }
+                            }
                         )
                     }
                     MainTab.CONTACTS -> {
@@ -777,7 +833,12 @@ private fun LocalCallRoot(
                             onOpenDebugScreen = {
                                 container.wifiMonitor.refreshNow()
                                 subRoute = SubRoute.DEBUG
-                            }
+                            },
+                            availableUpdate = availableUpdate,
+                            isCheckingUpdates = isCheckingUpdates,
+                            updateStatusMessage = updateStatusMessage,
+                            onCheckForUpdates = runManualUpdateCheck,
+                            onOpenUpdateUrl = openUpdateDownloadUrl
                         )
                     }
                 }

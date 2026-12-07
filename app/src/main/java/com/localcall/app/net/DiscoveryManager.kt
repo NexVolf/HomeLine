@@ -93,7 +93,7 @@ class DiscoveryManager(
         appContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
     }
     private val multicastLock: WifiManager.MulticastLock by lazy {
-        wifiManager.createMulticastLock("LocalCall:Discovery").apply { setReferenceCounted(false) }
+        wifiManager.createMulticastLock("HomeLine:Discovery").apply { setReferenceCounted(false) }
     }
 
     private val peersMap = ConcurrentHashMap<String, DiscoveredPeer>()
@@ -798,6 +798,6 @@ class DiscoveryManager(
     }
 
     companion object {
-        private const val TAG = "LocalCallDisc"
+        private const val TAG = "HomeLineDisc"
     }
 }

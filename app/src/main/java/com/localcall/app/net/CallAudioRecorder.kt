@@ -71,7 +71,7 @@ class CallAudioRecorder(context: Context) {
         currentPeerLabel = safeName
         outputFile = baseFile
 
-        writerThread = thread(start = true, name = "LocalCallRecorder") {
+        writerThread = thread(start = true, name = "HomeLineRecorder") {
             runWriterLoop(baseFile)
         }
         AppLogger.i(TAG, "Started call recording -> ${baseFile.name}")
@@ -416,7 +416,7 @@ class CallAudioRecorder(context: Context) {
     }
 
     companion object {
-        private const val TAG = "LocalCallRec"
+        private const val TAG = "HomeLineRec"
         private const val SAMPLE_RATE = 16_000
         private const val FRAME_MS = 20
         private const val FRAME_SAMPLES = 320

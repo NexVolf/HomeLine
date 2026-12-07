@@ -525,7 +525,7 @@ object PeerQrCodec {
         port: Int = NetworkPorts.TCP_SIGNALING_PORT
     ): String {
         return JSONObject()
-            .put("app", "localcall")
+            .put("app", "homeline")
             .put("v", SignalingCodec.PROTOCOL_VERSION_V2)
             .put("uuid", uuid)
             .put("name", name)
@@ -541,7 +541,7 @@ object PeerQrCodec {
         port: Int = NetworkPorts.TCP_SIGNALING_PORT
     ): String {
         val encName = URLEncoder.encode(name, "UTF-8")
-        return "localcall://peer?uuid=$uuid&name=$encName&ip=$ip&port=$port"
+        return "homeline://peer?uuid=$uuid&name=$encName&ip=$ip&port=$port"
     }
 
     fun parsePayload(raw: String): ManualPeerPayload? {
@@ -560,7 +560,9 @@ object PeerQrCodec {
             }.getOrNull()
         }
 
-        if (text.startsWith("localcall://", ignoreCase = true)) {
+        if (text.startsWith("homeline://", ignoreCase = true) ||
+            text.startsWith("localcall://", ignoreCase = true)
+        ) {
             val query = text.substringAfter('?', "")
             if (query.isEmpty()) return null
             val params = query.split('&').mapNotNull { pair ->

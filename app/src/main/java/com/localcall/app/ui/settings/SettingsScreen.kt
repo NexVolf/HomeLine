@@ -44,6 +44,7 @@ import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material.icons.outlined.RadioButtonChecked
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.SettingsVoice
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -79,6 +80,7 @@ import com.localcall.app.data.UserSettings
 import com.localcall.app.model.BatteryMode
 import com.localcall.app.net.NetworkPorts
 import com.localcall.app.net.PeerQrCodec
+import com.localcall.app.net.UpdateChecker
 import com.localcall.app.net.WifiStatus
 import com.localcall.app.ui.components.InitialsAvatar
 import com.localcall.app.ui.components.IosDivider
@@ -108,7 +110,12 @@ fun SettingsScreen(
     onOpenCallPopupHealth: () -> Unit,
     onOpenBatteryBackground: () -> Unit,
     onOpenAddManual: () -> Unit,
-    onOpenDebugScreen: () -> Unit
+    onOpenDebugScreen: () -> Unit,
+    availableUpdate: UpdateChecker.Update? = null,
+    isCheckingUpdates: Boolean = false,
+    updateStatusMessage: String? = null,
+    onCheckForUpdates: () -> Unit = {},
+    onOpenUpdateUrl: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -646,6 +653,59 @@ fun SettingsScreen(
                 }
             }
 
+            Spacer(Modifier.height(14.dp))
+            IosSectionHeader("Updates")
+            IosSectionCard {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(enabled = !isCheckingUpdates, onClick = onCheckForUpdates)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.SystemUpdate,
+                        contentDescription = null,
+                        tint = if (availableUpdate != null) LocalCallColors.Green else LocalCallColors.TextPrimary
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Check for updates",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = LocalCallColors.TextPrimary
+                        )
+                        val subtitleText = when {
+                            isCheckingUpdates -> "Checking GitHub Releases..."
+                            availableUpdate != null -> "Version ${availableUpdate.version} available"
+                            !updateStatusMessage.isNullOrBlank() -> updateStatusMessage
+                            else -> "Checks GitHub Releases (no personal data sent)"
+                        }
+                        Text(
+                            text = subtitleText,
+                            fontSize = 12.sp,
+                            color = if (availableUpdate != null) LocalCallColors.Green else LocalCallColors.TextSecondary
+                        )
+                    }
+                    if (availableUpdate != null && !isCheckingUpdates) {
+                        TextButton(onClick = { onOpenUpdateUrl(availableUpdate.apkUrl) }) {
+                            Text(
+                                text = "Update",
+                                color = LocalCallColors.Green,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    } else {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = LocalCallColors.TextTertiary
+                        )
+                    }
+                }
+            }
+
             Spacer(Modifier.height(20.dp))
             Column(
                 modifier = Modifier
@@ -661,7 +721,7 @@ fun SettingsScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "HomeLine v${BuildConfig.VERSION_NAME} (Protocol v2)",
+                    text = "Version ${BuildConfig.VERSION_NAME}",
                     fontSize = 12.sp,
                     color = LocalCallColors.TextTertiary
                 )

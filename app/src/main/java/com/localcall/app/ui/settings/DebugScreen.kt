@@ -158,7 +158,7 @@ fun DebugScreen(
 
             item {
                 Spacer(Modifier.height(12.dp))
-                IosSectionHeader("LocalCallPopup Trace (${popupLines.size} / 100)")
+                IosSectionHeader("HomeLinePopup Trace (${popupLines.size} / 100)")
                 IosSectionCard {
                     Column(modifier = Modifier.padding(14.dp)) {
                         if (popupDiag.lastTestCallId.isNotBlank()) {

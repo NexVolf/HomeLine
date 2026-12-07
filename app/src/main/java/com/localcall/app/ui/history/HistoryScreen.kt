@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.outlined.CallMade
 import androidx.compose.material.icons.automirrored.outlined.CallMissed
 import androidx.compose.material.icons.automirrored.outlined.CallReceived
 import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -49,6 +50,7 @@ import com.localcall.app.data.CallHistoryEntity
 import com.localcall.app.data.ContactEntity
 import com.localcall.app.model.CallDirection
 import com.localcall.app.model.DiscoveredPeer
+import com.localcall.app.net.UpdateChecker
 import com.localcall.app.ui.components.InitialsAvatar
 import com.localcall.app.ui.components.IosDivider
 import com.localcall.app.ui.components.SignalBars
@@ -72,7 +74,11 @@ fun HistoryScreen(
     onOpenContactCard: (uuid: String, networkName: String, ip: String, port: Int) -> Unit,
     onDeleteItem: (Long) -> Unit,
     onClearAll: () -> Unit,
-    onOpenRecordings: () -> Unit = {}
+    onOpenRecordings: () -> Unit = {},
+    availableUpdate: UpdateChecker.Update? = null,
+    dismissedUpdateVersion: String = "",
+    onOpenUpdateUrl: (String) -> Unit = {},
+    onDismissUpdate: (String) -> Unit = {}
 ) {
     var filter by remember { mutableStateOf(RecentsFilter.ALL) }
     var showClearDialog by remember { mutableStateOf(false) }
@@ -111,6 +117,61 @@ fun HistoryScreen(
             if (history.isNotEmpty()) {
                 TextButton(onClick = { showClearDialog = true }) {
                     Text("Clear", color = LocalCallColors.TextSecondary, fontSize = 15.sp)
+                }
+            }
+        }
+
+        val visibleUpdate = availableUpdate?.takeIf {
+            it.version.isNotBlank() && it.version != dismissedUpdateVersion
+        }
+        if (visibleUpdate != null) {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                shape = RoundedCornerShape(10.dp),
+                color = LocalCallColors.SecondarySurface,
+                border = BorderStroke(0.5.dp, LocalCallColors.Hairline),
+                shadowElevation = 0.dp,
+                tonalElevation = 0.dp
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Version ${visibleUpdate.version} available",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = LocalCallColors.TextPrimary,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    TextButton(onClick = { onOpenUpdateUrl(visibleUpdate.apkUrl) }) {
+                        Text(
+                            text = "Update",
+                            color = LocalCallColors.Green,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { onDismissUpdate(visibleUpdate.version) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Close,
+                            contentDescription = "Dismiss update",
+                            tint = LocalCallColors.TextTertiary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 }
             }
         }

@@ -62,7 +62,7 @@ class IncomingAlertPlayer(context: Context) {
     }
 
     private fun bundledRawUri(): Uri =
-        Uri.parse("android.resource://${appContext.packageName}/${R.raw.localcall_ringtone}")
+        Uri.parse("android.resource://${appContext.packageName}/${R.raw.homeline_ringtone}")
 
     private fun isUriReadable(uri: Uri): Boolean {
         return when (uri.scheme) {
@@ -315,9 +315,9 @@ class IncomingAlertPlayer(context: Context) {
         if (okPrimary) return
 
         // Attempt 2: MediaPlayer directly on bundled APK raw FD (works even if URIs/storage fail)
-        AppLogger.w(TAG, "Primary ringtone URI failed ($primaryUri), falling back to res/raw/localcall_ringtone")
+        AppLogger.w(TAG, "Primary ringtone URI failed ($primaryUri), falling back to res/raw/homeline_ringtone")
         val okRaw = tryStartMediaPlayer(attrs, volume) { player ->
-            val afd = appContext.resources.openRawResourceFd(R.raw.localcall_ringtone)
+            val afd = appContext.resources.openRawResourceFd(R.raw.homeline_ringtone)
                 ?: throw IllegalStateException("Missing raw ringtone FD")
             afd.use {
                 player.setDataSource(it.fileDescriptor, it.startOffset, it.length)
@@ -389,6 +389,6 @@ class IncomingAlertPlayer(context: Context) {
     }
 
     companion object {
-        const val TAG = "LocalCallRing"
+        const val TAG = "HomeLineRing"
     }
 }

@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "LocalCall"
+rootProject.name = "HomeLine"
 include(":app")

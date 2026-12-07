@@ -52,7 +52,7 @@ class CallService : Service(), CallManager.ServiceController {
             PowerManager.SCREEN_BRIGHT_WAKE_LOCK or
                 PowerManager.ACQUIRE_CAUSES_WAKEUP or
                 PowerManager.ON_AFTER_RELEASE,
-            "LocalCall:IncomingWakeLock"
+            "HomeLine:IncomingWakeLock"
         ).apply { setReferenceCounted(false) }
     }
 
@@ -60,7 +60,7 @@ class CallService : Service(), CallManager.ServiceController {
         if (powerManager.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) {
             powerManager.newWakeLock(
                 PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK,
-                "LocalCall:ProximityWakeLock"
+                "HomeLine:ProximityWakeLock"
             ).apply { setReferenceCounted(false) }
         } else {
             null
@@ -108,7 +108,7 @@ class CallService : Service(), CallManager.ServiceController {
         isRunning = true
         activeInstance = this
         AppLogger.init(applicationContext)
-        AppLogger.i("LocalCallSvc", "CallService.onCreate()")
+        AppLogger.i("HomeLineSvc", "CallService.onCreate()")
 
         powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
         keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
@@ -534,7 +534,7 @@ class CallService : Service(), CallManager.ServiceController {
         isRunning = false
         if (activeInstance === this) activeInstance = null
         isIncomingAlertActive = false
-        AppLogger.i("LocalCallSvc", "CallService.onDestroy()")
+        AppLogger.i("HomeLineSvc", "CallService.onDestroy()")
         pendingOverlayVerifyRunnable?.let { mainHandler.removeCallbacks(it) }
         overlayManager.dismiss()
         runCatching { if (incomingWakeLock.isHeld) incomingWakeLock.release() }

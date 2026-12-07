@@ -1,0 +1,90 @@
+name: Release macOS
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release-mac:
+    name: Build & Publish Universal macOS DMG
+    runs-on: macos-14
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Parse version from git tag
+        id: version
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION_NAME="${TAG#v}"
+          CORE_VERSION="${VERSION_NAME%%-*}"
+          if [[ ! "$CORE_VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::Tag '$TAG' must follow semantic versioning vMAJOR.MINOR.PATCH (for example v1.0.1)."
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_15.4.app/Contents/Developer || true
+          swift --version
+
+      - name: Resolve Swift Package dependencies
+        working-directory: HomeLineMac
+        run: swift package resolve
+
+      - name: Run Swift tests
+        working-directory: HomeLineMac
+        run: swift test
+
+      - name: Build Universal HomeLine.app & HomeLine.dmg
+        working-directory: HomeLineMac
+        env:
+          VERSION: ${{ steps.version.outputs.version_name }}
+        run: |
+          chmod +x scripts/build_app.sh
+          ./scripts/build_app.sh
+
+      - name: Verify version, framework & signature and generate SHA-256
+        run: |
+          INFO_PLIST="HomeLineMac/build/HomeLine.app/Contents/Info.plist"
+          PLIST_VER="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$INFO_PLIST")"
+          echo "Packaged macOS Info.plist version: $PLIST_VER"
+          otool -L HomeLineMac/build/HomeLine.app/Contents/MacOS/HomeLine
+          codesign --verify --deep --strict HomeLineMac/build/HomeLine.app
+          OUT_NAME="HomeLine-mac-${{ steps.version.outputs.tag }}.dmg"
+          cp HomeLineMac/build/HomeLine.dmg "$OUT_NAME"
+          shasum -a 256 "$OUT_NAME" > "${OUT_NAME}.sha256"
+
+      - name: Publish macOS release assets
+        id: publish_mac
+        continue-on-error: true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            HomeLine-mac-${{ github.ref_name }}.dmg
+            HomeLine-mac-${{ github.ref_name }}.dmg.sha256
+
+      - name: Back off briefly if concurrent workflow created release
+        if: steps.publish_mac.outcome == 'failure'
+        run: sleep 10
+
+      - name: Retry publishing macOS release assets
+        if: steps.publish_mac.outcome == 'failure'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            HomeLine-mac-${{ github.ref_name }}.dmg
+            HomeLine-mac-${{ github.ref_name }}.dmg.sha256

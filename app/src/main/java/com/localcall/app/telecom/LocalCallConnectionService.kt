@@ -41,7 +41,7 @@ class LocalCallConnectionService : ConnectionService() {
             inviteArrivalMs = inviteArrivalMs
         ).apply {
             val safeUser = peerUuid.filter { it.isLetterOrDigit() || it == '-' }.ifEmpty { "peer" }
-            setAddress(Uri.fromParts(PhoneAccount.SCHEME_SIP, "$safeUser@localcall.local", null), TelecomManager.PRESENTATION_ALLOWED)
+            setAddress(Uri.fromParts(PhoneAccount.SCHEME_SIP, "$safeUser@homeline.local", null), TelecomManager.PRESENTATION_ALLOWED)
             setCallerDisplayName(peerName, TelecomManager.PRESENTATION_ALLOWED)
             setConnectionProperties(Connection.PROPERTY_SELF_MANAGED)
             setConnectionCapabilities(

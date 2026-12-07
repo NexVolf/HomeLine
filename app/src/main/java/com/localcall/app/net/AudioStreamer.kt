@@ -1373,7 +1373,7 @@ class AudioStreamer(
     }
 
     companion object {
-        private const val TAG = "LocalCallAudio"
+        private const val TAG = "HomeLineAudio"
         private const val DSCP_EF = 0xB8 // Expedited Forwarding (DSCP 46)
     }
 }

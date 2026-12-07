@@ -1,3 +1,4 @@
+# Built binaries & Android outputs
 *.apk
 *.ap_
 *.aab
@@ -7,22 +8,51 @@ bin/
 gen/
 out/
 release/
+
+# Gradle / Kotlin / Android build caches
 .gradle/
 .kotlin/
-.swiftpm/
 build/
 */build/
-.build/
-*/.build/
-*.dmg
-*.app/
-local.properties
-.idea/
-*.iml
-.DS_Store
 captures/
 .externalNativeBuild/
 .cxx/
+
+# SwiftPM / macOS build & bundle outputs
+.build/
+*/.build/
+.swiftpm/
+*.dmg
+*.app/
+*.dSYM/
+*.dSYM
+DerivedData/
+
+# Signing keys, certificates & local environment secrets
+local.properties
+keystore.properties
+.env
+.env.*
+google-services.json
 *.jks
 *.keystore
+*.p12
+*.cer
+*.mobileprovision
+*.key
+*.pem
+
+# IDE & OS metadata
+.idea/
+*.iml
+.DS_Store
+
+# Runtime logs & user recordings (keep bundled raw ringtone WAV)
+*.log
+logs/
+*.m4a
+recordings/
+
+# Required Gradle wrapper JAR
 !gradle/wrapper/gradle-wrapper.jar
+!app/src/main/res/raw/*.wav

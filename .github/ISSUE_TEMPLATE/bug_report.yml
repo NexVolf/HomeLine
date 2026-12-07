@@ -1,0 +1,60 @@
+name: Bug Report
+description: Report a bug in HomeLine (Android or macOS)
+title: "[Bug]: "
+labels: [ "bug" ]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please share your environment details below.
+        **Privacy reminder**: Remove any personal names, home WiFi IPs, or sensitive info from logs before pasting!
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Android
+        - macOS
+        - Android <-> macOS Call
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Phone Brand / Model or Mac Model
+      placeholder: "e.g., Pixel 8, Samsung Galaxy S23, MacBook Air M2"
+    validations:
+      required: true
+
+  - type: input
+    id: os_version
+    attributes:
+      label: Android / macOS Version
+      placeholder: "e.g., Android 14 (One UI 6), macOS 14.5"
+    validations:
+      required: true
+
+  - type: input
+    id: app_version
+    attributes:
+      label: HomeLine Version (from Settings)
+      placeholder: "e.g., 1.0.0"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened & steps to reproduce?
+      placeholder: Describe what you expected vs what happened, and whether devices are on the same WiFi/hotspot.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: HomeLinePopup / Debug Logs (Optional)
+      description: Paste relevant lines from Settings -> Debug Logs (tap Version 5x on Android or Diagnostics on Mac). Redact personal info before submitting.
+      render: shell
