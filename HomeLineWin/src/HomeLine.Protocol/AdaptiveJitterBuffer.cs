@@ -406,7 +406,7 @@ public sealed class AdaptiveJitterBuffer
 
     private void TrimOverrunLocked()
     {
-        var maxAllowedSpan = Math.Min(_targetDepthMs + 120, MaxBufferHoldMs);
+        var maxAllowedSpan = Math.Clamp(_targetDepthMs + 200, 300, MaxBufferHoldMs);
         while (BufferedSpanMsLocked() > maxAllowedSpan && SeqDiff(_highestSeq, _nextPlaySeq) > 2)
         {
             var idx = (int)(_nextPlaySeq & SlotMask);

@@ -61,7 +61,6 @@ public sealed class UdpVoiceEngine : IDisposable
         public int AccumSamples;
         public readonly short[] AccumPcm = new short[ProtocolConstants.MaxFrameSamples];
         public readonly short[] Decoded20ms = new short[ProtocolConstants.BaseFrameSamples];
-        public int HighestLossReported;
 
         public RemotePeerStream(bool isOpus)
         {

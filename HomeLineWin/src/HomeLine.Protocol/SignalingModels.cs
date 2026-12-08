@@ -97,6 +97,21 @@ public sealed record CallCapabilities(
 {
     public static CallCapabilities DefaultV2 { get; } = new(["opus", "pcm16"], Fec: true, Relay: true);
     public static CallCapabilities LegacyV1 { get; } = new(["pcm16"], Fec: false, Relay: false);
+
+    public bool Equals(CallCapabilities? other) =>
+        other is not null &&
+        Fec == other.Fec &&
+        Relay == other.Relay &&
+        Codecs.SequenceEqual(other.Codecs, StringComparer.Ordinal);
+
+    public override int GetHashCode()
+    {
+        var hc = new HashCode();
+        hc.Add(Fec);
+        hc.Add(Relay);
+        foreach (var c in Codecs) hc.Add(c, StringComparer.Ordinal);
+        return hc.ToHashCode();
+    }
 }
 
 public sealed record ConfMember(string Uuid, string Name);
@@ -106,7 +121,27 @@ public sealed record GossipPeerEntry(
     string Name,
     IReadOnlyList<string> Ips,
     ushort Port,
-    long Ts);
+    long Ts)
+{
+    public bool Equals(GossipPeerEntry? other) =>
+        other is not null &&
+        string.Equals(Uuid, other.Uuid, StringComparison.Ordinal) &&
+        string.Equals(Name, other.Name, StringComparison.Ordinal) &&
+        Port == other.Port &&
+        Ts == other.Ts &&
+        Ips.SequenceEqual(other.Ips, StringComparer.Ordinal);
+
+    public override int GetHashCode()
+    {
+        var hc = new HashCode();
+        hc.Add(Uuid, StringComparer.Ordinal);
+        hc.Add(Name, StringComparer.Ordinal);
+        hc.Add(Port);
+        hc.Add(Ts);
+        foreach (var ip in Ips) hc.Add(ip, StringComparer.Ordinal);
+        return hc.ToHashCode();
+    }
+}
 
 public sealed record DiscoveredPeer
 {
@@ -202,7 +237,23 @@ public sealed record AddMessage(
 public sealed record ConfMessage(
     string ConfId,
     IReadOnlyList<ConfMember> Members,
-    int Version = ProtocolConstants.ProtocolVersion) : SignalingMessage(Version);
+    int Version = ProtocolConstants.ProtocolVersion) : SignalingMessage(Version)
+{
+    public bool Equals(ConfMessage? other) =>
+        other is not null &&
+        Version == other.Version &&
+        string.Equals(ConfId, other.ConfId, StringComparison.Ordinal) &&
+        Members.SequenceEqual(other.Members);
+
+    public override int GetHashCode()
+    {
+        var hc = new HashCode();
+        hc.Add(Version);
+        hc.Add(ConfId, StringComparer.Ordinal);
+        foreach (var m in Members) hc.Add(m);
+        return hc.ToHashCode();
+    }
+}
 
 public sealed record LeaveMessage(
     string CallId,
@@ -227,7 +278,23 @@ public sealed record HelloMessage(
 public sealed record PeersMessage(
     int Hop,
     IReadOnlyList<GossipPeerEntry> List,
-    int Version = ProtocolConstants.ProtocolVersion) : SignalingMessage(Version);
+    int Version = ProtocolConstants.ProtocolVersion) : SignalingMessage(Version)
+{
+    public bool Equals(PeersMessage? other) =>
+        other is not null &&
+        Version == other.Version &&
+        Hop == other.Hop &&
+        List.SequenceEqual(other.List);
+
+    public override int GetHashCode()
+    {
+        var hc = new HashCode();
+        hc.Add(Version);
+        hc.Add(Hop);
+        foreach (var p in List) hc.Add(p);
+        return hc.ToHashCode();
+    }
+}
 
 public sealed record WhoAmIMessage(
     int Version = ProtocolConstants.ProtocolVersion) : SignalingMessage(Version);
