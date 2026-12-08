@@ -162,7 +162,7 @@ public static class FirewallAndPermissionsHelper
 
             // Probe opening shared-mode AudioClient on default communications capture device to catch silent access denials
             var def = enumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications);
-            using var client = def.AudioClient;
+            using var client = def.CreateAudioClient();
             _ = client.MixFormat;
             return (true, true, $"Ready ({def.FriendlyName})");
         }

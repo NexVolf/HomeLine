@@ -192,7 +192,12 @@ public sealed class RingtoneAndTonePlayer : IDisposable
                     : new WaveFileReader(new MemoryStream(wavBytes!));
 
                 maxDurationMs = Math.Max(maxDurationMs, (int)reader.TotalTime.TotalMilliseconds);
-                var player = new WasapiOut(dev, AudioClientShareMode.Shared, true, 60);
+                var player = new WasapiPlayerBuilder()
+                    .WithDevice(dev)
+                    .WithSharedMode()
+                    .WithEventSync()
+                    .WithLatency(60)
+                    .Build();
                 player.Init(reader);
                 try { player.Volume = volume; } catch { }
 

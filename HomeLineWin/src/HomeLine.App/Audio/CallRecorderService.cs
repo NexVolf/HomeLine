@@ -160,7 +160,11 @@ public sealed partial class CallRecorderService : IDisposable
             _playbackReader = filePath.EndsWith(".wav", StringComparison.OrdinalIgnoreCase)
                 ? new WaveFileReader(filePath)
                 : new MediaFoundationReader(filePath);
-            _playbackOut = new WasapiOut(AudioClientShareMode.Shared, 60);
+            _playbackOut = new WasapiPlayerBuilder()
+                .WithDefaultDeviceStreamRouting()
+                .WithSharedMode()
+                .WithLatency(60)
+                .Build();
             _playbackOut.Init(_playbackReader);
             _playbackOut.PlaybackStopped += (_, _) => StopPlayback();
             _playbackOut.Play();
