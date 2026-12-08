@@ -49,8 +49,6 @@ jobs:
 
       - name: Build, test, and package x64 & ARM64 releases
         shell: pwsh
-        env:
-          VERSION: ${{ steps.version.outputs.tag }}
         run: |
           & HomeLineWin/scripts/build.ps1 -Version "${{ steps.version.outputs.tag }}" -Arch both
 

@@ -40,24 +40,29 @@ function Invoke-LoggedStep {
     Write-Host $Label
     $output = & $Action 2>&1
     $code = $LASTEXITCODE
-    $emitted = 0
+    $errLines = @()
     foreach ($line in $output) {
         $txt = "$line"
         Write-Host $txt
-        if ($code -ne 0 -and -not [string]::IsNullOrWhiteSpace($txt) -and $emitted -lt 30) {
-            Write-Host "::error::$txt"
-            $emitted++
+        if ($code -ne 0 -and ($txt -match '\berror\b|CS\d{4}|MSB\d{4}|NU\d{4}|XDG\d{4}|MC\d{4}|SYSLIB\d{4}|FAILED|Exception')) {
+            $errLines += $txt
         }
     }
     if ($code -ne 0) {
+        if ($errLines.Count -eq 0) {
+            $errLines = @($output | ForEach-Object { "$_" } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Last 10)
+        }
+        foreach ($e in ($errLines | Select-Object -First 10)) {
+            Write-Host "::error::$e"
+        }
         Write-Host "::error::$Label failed with exit code $code"
         throw "$Label failed with exit code $code."
     }
 }
 
 if (-not $SkipTests) {
-    Invoke-LoggedStep "Restoring HomeLine.sln..." { & dotnet restore $SlnPath --verbosity normal }
-    Invoke-LoggedStep "Testing HomeLine.sln..." { & dotnet test $SlnPath --configuration Release --no-restore --verbosity normal }
+    Invoke-LoggedStep "Restoring HomeLine.sln..." { & dotnet restore $SlnPath --verbosity minimal }
+    Invoke-LoggedStep "Testing HomeLine.sln..." { & dotnet test $SlnPath --configuration Release --no-restore --verbosity minimal }
     Invoke-LoggedStep "Running HomeLine.LoopbackTest..." { & dotnet run --project $LoopbackProj --configuration Release --no-restore }
 }
 
