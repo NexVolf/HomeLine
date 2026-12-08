@@ -33,17 +33,28 @@ Write-Host "Using .NET SDK: $dotnetVersion"
 
 New-Item -ItemType Directory -Force -Path $DistDir | Out-Null
 
+function Invoke-LoggedStep {
+    param([string]$Label, [scriptblock]$Action)
+    Write-Host $Label
+    $output = & $Action 2>&1
+    $code = $LASTEXITCODE
+    foreach ($line in $output) {
+        $txt = "$line"
+        Write-Host $txt
+        if ($code -ne 0 -and ($txt -match '\berror\b' -or $txt -match 'Exception' -or $txt -match 'FAILED')) {
+            Write-Host "::error::$txt"
+        }
+    }
+    if ($code -ne 0) {
+        Write-Host "::error::$Label failed with exit code $code"
+        throw "$Label failed with exit code $code."
+    }
+}
+
 if (-not $SkipTests) {
-    Write-Host "Restoring and testing HomeLine.sln..."
-    & dotnet restore $SlnPath
-    if ($LASTEXITCODE -ne 0) { throw "dotnet restore failed." }
-
-    & dotnet test $SlnPath --configuration Release --no-restore --verbosity normal
-    if ($LASTEXITCODE -ne 0) { throw "Unit tests failed." }
-
-    Write-Host "Running HomeLine.LoopbackTest..."
-    & dotnet run --project $LoopbackProj --configuration Release --no-restore
-    if ($LASTEXITCODE -ne 0) { throw "HomeLine.LoopbackTest failed." }
+    Invoke-LoggedStep "Restoring HomeLine.sln..." { & dotnet restore $SlnPath }
+    Invoke-LoggedStep "Testing HomeLine.sln..." { & dotnet test $SlnPath --configuration Release --no-restore --verbosity normal }
+    Invoke-LoggedStep "Running HomeLine.LoopbackTest..." { & dotnet run --project $LoopbackProj --configuration Release --no-restore }
 }
 
 function Find-Iscc {
@@ -78,15 +89,16 @@ foreach ($a in $TargetArchs) {
     if (Test-Path $publishDir) { Remove-Item -Recurse -Force $publishDir }
 
     Write-Host "Publishing self-contained HomeLine.App for $rid (VERSION=$CleanVersion)..."
-    & dotnet publish $AppProj `
-        --configuration Release `
-        --runtime $rid `
-        --self-contained true `
-        -p:VERSION=$CleanVersion `
-        -p:DebugType=None `
-        -p:DebugSymbols=false `
-        --output $publishDir
-    if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed for $rid." }
+    Invoke-LoggedStep "dotnet publish $rid" {
+        & dotnet publish $AppProj `
+            --configuration Release `
+            --runtime $rid `
+            --self-contained true `
+            -p:VERSION=$CleanVersion `
+            -p:DebugType=None `
+            -p:DebugSymbols=false `
+            --output $publishDir
+    }
 
     $exePath = Join-Path $publishDir "HomeLine.exe"
     if (-not (Test-Path $exePath)) { throw "Expected executable missing: $exePath" }
