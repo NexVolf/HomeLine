@@ -19,9 +19,6 @@
     <!-- Native WPF taskbar tray icon targeting net10.0-windows7.0 -->
     <PackageVersion Include="H.NotifyIcon.Wpf" Version="2.4.1" />
 
-    <!-- GDI+ badge icon composition matching .NET 10 LTS servicing band -->
-    <PackageVersion Include="System.Drawing.Common" Version="10.0.15" />
-
     <!-- Rolling file + debug buffer structured logging matching .NET 10 LTS -->
     <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.15" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />

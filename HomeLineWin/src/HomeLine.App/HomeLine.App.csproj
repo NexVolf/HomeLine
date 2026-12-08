@@ -21,7 +21,6 @@
     <PackageReference Include="NAudio" />
     <PackageReference Include="H.NotifyIcon.Wpf" />
     <PackageReference Include="CommunityToolkit.WinUI.Notifications" />
-    <PackageReference Include="System.Drawing.Common" />
     <PackageReference Include="Microsoft.Extensions.Logging" />
   </ItemGroup>
 

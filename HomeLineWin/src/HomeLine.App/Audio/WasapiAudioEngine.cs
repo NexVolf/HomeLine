@@ -2,7 +2,6 @@ using System.Runtime.InteropServices;
 using HomeLine.Protocol;
 using Microsoft.Extensions.Logging;
 using NAudio.CoreAudioApi;
-using NAudio.CoreAudioApi.Interfaces;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 
@@ -17,7 +16,7 @@ public sealed record AudioEndpointInfo(
     int MixChannels,
     string DriverNotes);
 
-public sealed class WasapiAudioEngine : IPcmAudioBridge, IMMNotificationClient, IDisposable
+public sealed class WasapiAudioEngine : IPcmAudioBridge, IDisposable
 {
     // Windows Voice Capture DMO CLSID_CWMAudioAEC (probed for capability logging only; WASAPI AEC / Communications is primary)
     private static readonly Guid ClsidCwmAudioAec = new("745057C7-F353-4F2D-A7EE-58434477730E");
@@ -27,6 +26,7 @@ public sealed class WasapiAudioEngine : IPcmAudioBridge, IMMNotificationClient, 
     private readonly LockFreePcmRingBuffer _playoutRing = new(16_384);
     private readonly object _deviceLock = new();
     private readonly MMDeviceEnumerator _enumerator = new();
+    private readonly MMDeviceNotificationClient? _notificationClient;
 
     private IWaveIn? _captureDevice;
     private IWavePlayer? _renderDevice;
@@ -69,11 +69,21 @@ public sealed class WasapiAudioEngine : IPcmAudioBridge, IMMNotificationClient, 
         _logger = logger;
         try
         {
-            _enumerator.RegisterEndpointNotificationCallback(this);
+            _notificationClient = _enumerator.CreateNotificationClient(true);
+            _notificationClient.DeviceStateChanged += (_, _) => ScheduleHotplugRebuild();
+            _notificationClient.DeviceAdded += (_, _) => ScheduleHotplugRebuild();
+            _notificationClient.DeviceRemoved += (_, _) => ScheduleHotplugRebuild();
+            _notificationClient.DefaultDeviceChanged += (_, args) =>
+            {
+                if (args.Role == Role.Communications || args.Role == Role.Multimedia)
+                {
+                    ScheduleHotplugRebuild();
+                }
+            };
         }
         catch (Exception ex)
         {
-            _logger?.LogDebug(ex, "IMMNotificationClient registration failed");
+            _logger?.LogDebug(ex, "MMDeviceNotificationClient registration failed");
         }
     }
 
@@ -716,25 +726,12 @@ public sealed class WasapiAudioEngine : IPcmAudioBridge, IMMNotificationClient, 
         _renderDevice = null;
     }
 
-    // IMMNotificationClient callbacks (marshalled asynchronously off COM callback thread)
-    public void OnDeviceStateChanged(string deviceId, DeviceState newState) => ScheduleHotplugRebuild();
-    public void OnDeviceAdded(string pwstrDeviceId) => ScheduleHotplugRebuild();
-    public void OnDeviceRemoved(string deviceId) => ScheduleHotplugRebuild();
-    public void OnDefaultDeviceChanged(DataFlow flow, Role role, string defaultDeviceId)
-    {
-        if (role == Role.Communications || role == Role.Multimedia)
-        {
-            ScheduleHotplugRebuild();
-        }
-    }
-    public void OnPropertyValueChanged(string pwstrDeviceId, PropertyKey key) { }
-
     public void Dispose()
     {
         if (_disposed) return;
         _disposed = true;
         StopCallAudio();
-        try { _enumerator.UnregisterEndpointNotificationCallback(this); } catch { }
+        try { _notificationClient?.Dispose(); } catch { }
         _enumerator.Dispose();
     }
 
@@ -753,12 +750,14 @@ public sealed class WasapiAudioEngine : IPcmAudioBridge, IMMNotificationClient, 
             _pos = 0;
         }
 
-        public int Read(float[] buffer, int offset, int count)
+        public int Read(float[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
+
+        public int Read(Span<float> buffer)
         {
-            var avail = Math.Min(count, _length - _pos);
+            var avail = Math.Min(buffer.Length, _length - _pos);
             if (avail > 0)
             {
-                Array.Copy(_source, _pos, buffer, offset, avail);
+                _source.AsSpan(_pos, avail).CopyTo(buffer);
                 _pos += avail;
             }
             return avail;
@@ -775,7 +774,6 @@ public sealed class WasapiAudioEngine : IPcmAudioBridge, IMMNotificationClient, 
         private readonly WdlResamplingSampleProvider? _resampler;
         private readonly bool _outputFloat;
         private readonly int _outputChannels;
-        private readonly int _outputBits;
 
         public WaveFormat WaveFormat { get; }
 
@@ -783,7 +781,6 @@ public sealed class WasapiAudioEngine : IPcmAudioBridge, IMMNotificationClient, 
         {
             _ring = ring;
             _outputChannels = Math.Max(1, targetMixFormat.Channels);
-            _outputBits = targetMixFormat.BitsPerSample;
             _outputFloat = targetMixFormat.Encoding == WaveFormatEncoding.IeeeFloat ||
                            (targetMixFormat is WaveFormatExtensible ext &&
                             ext.SubFormat == new Guid("00000003-0000-0010-8000-00aa00389b71"));
@@ -798,10 +795,12 @@ public sealed class WasapiAudioEngine : IPcmAudioBridge, IMMNotificationClient, 
             }
         }
 
-        public int Read(byte[] buffer, int offset, int count)
+        public int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
+
+        public int Read(Span<byte> buffer)
         {
             var bytesPerFrame = _outputChannels * (_outputFloat ? 4 : 2);
-            var outFramesNeeded = count / bytesPerFrame;
+            var outFramesNeeded = buffer.Length / bytesPerFrame;
             if (outFramesNeeded <= 0) return 0;
 
             var ratio = ProtocolConstants.SampleRate / (double)WaveFormat.SampleRate;
@@ -842,7 +841,7 @@ public sealed class WasapiAudioEngine : IPcmAudioBridge, IMMNotificationClient, 
                 }
             }
 
-            var writePos = offset;
+            var writePos = 0;
             for (var f = 0; f < outFramesNeeded; f++)
             {
                 var sample = Math.Clamp(monoFrames[f], -1.0f, 1.0f);
