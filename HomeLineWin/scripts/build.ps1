@@ -16,6 +16,8 @@ param(
 $ErrorActionPreference = "Stop"
 
 $RootDir = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+Push-Location $RootDir
+try {
 $SlnPath = Join-Path $RootDir "HomeLine.sln"
 $AppProj = Join-Path $RootDir "src\HomeLine.App\HomeLine.App.csproj"
 $LoopbackProj = Join-Path $RootDir "tools\HomeLine.LoopbackTest\HomeLine.LoopbackTest.csproj"
@@ -38,11 +40,13 @@ function Invoke-LoggedStep {
     Write-Host $Label
     $output = & $Action 2>&1
     $code = $LASTEXITCODE
+    $emitted = 0
     foreach ($line in $output) {
         $txt = "$line"
         Write-Host $txt
-        if ($code -ne 0 -and ($txt -match '\berror\b' -or $txt -match 'Exception' -or $txt -match 'FAILED')) {
+        if ($code -ne 0 -and -not [string]::IsNullOrWhiteSpace($txt) -and $emitted -lt 30) {
             Write-Host "::error::$txt"
+            $emitted++
         }
     }
     if ($code -ne 0) {
@@ -52,7 +56,7 @@ function Invoke-LoggedStep {
 }
 
 if (-not $SkipTests) {
-    Invoke-LoggedStep "Restoring HomeLine.sln..." { & dotnet restore $SlnPath }
+    Invoke-LoggedStep "Restoring HomeLine.sln..." { & dotnet restore $SlnPath --verbosity normal }
     Invoke-LoggedStep "Testing HomeLine.sln..." { & dotnet test $SlnPath --configuration Release --no-restore --verbosity normal }
     Invoke-LoggedStep "Running HomeLine.LoopbackTest..." { & dotnet run --project $LoopbackProj --configuration Release --no-restore }
 }
@@ -135,3 +139,7 @@ foreach ($a in $TargetArchs) {
 }
 
 Write-Host "=== Build complete! Artifacts in $DistDir ===" -ForegroundColor Green
+}
+finally {
+    Pop-Location
+}
