@@ -12,15 +12,23 @@ public static class OpusCapability
 
     public static string GetVersionString()
     {
-        using var dec = new OpusDecoder(ProtocolConstants.SampleRate, ProtocolConstants.Channels);
-        return dec.GetVersionString() ?? "Concentus 2.2.3";
+        OpusCodecFactory.AttemptToUseNativeLibrary = false;
+        var dec = OpusCodecFactory.CreateDecoder(ProtocolConstants.SampleRate, ProtocolConstants.Channels);
+        try
+        {
+            return dec.GetVersionString() ?? "Concentus 2.2.3";
+        }
+        finally
+        {
+            (dec as IDisposable)?.Dispose();
+        }
     }
 }
 
 public sealed class OpusEncoderWrapper : IDisposable
 {
     private readonly object _sync = new();
-    private readonly OpusEncoder _encoder;
+    private readonly IOpusEncoder _encoder;
     private int _currentBitrateBps;
     private int _currentExpectedLossPercent;
     private bool _disposed;
@@ -30,17 +38,16 @@ public sealed class OpusEncoderWrapper : IDisposable
         int channels = ProtocolConstants.Channels,
         int initialBitrateBps = 24_000)
     {
+        OpusCodecFactory.AttemptToUseNativeLibrary = false;
         var clamped = Math.Clamp(initialBitrateBps, 6_000, 64_000);
-        _encoder = new OpusEncoder(sampleRate, channels, OpusApplication.OPUS_APPLICATION_VOIP)
-        {
-            Bitrate = clamped,
-            UseVBR = true,
-            UseInbandFEC = true,
-            UseDTX = false,
-            Complexity = 5,
-            SignalType = OpusSignal.OPUS_SIGNAL_VOICE,
-            PacketLossPercent = 5
-        };
+        _encoder = OpusCodecFactory.CreateEncoder(sampleRate, channels, OpusApplication.OPUS_APPLICATION_VOIP);
+        _encoder.Bitrate = clamped;
+        _encoder.UseVBR = true;
+        _encoder.UseInbandFEC = true;
+        _encoder.UseDTX = false;
+        _encoder.Complexity = 5;
+        _encoder.SignalType = OpusSignal.OPUS_SIGNAL_VOICE;
+        _encoder.PacketLossPercent = 5;
         _currentBitrateBps = clamped;
         _currentExpectedLossPercent = 5;
     }
@@ -94,6 +101,7 @@ public sealed class OpusEncoderWrapper : IDisposable
             if (_disposed) return;
             _disposed = true;
             _encoder.ResetState();
+            (_encoder as IDisposable)?.Dispose();
         }
     }
 }
@@ -101,14 +109,17 @@ public sealed class OpusEncoderWrapper : IDisposable
 public sealed class OpusDecoderWrapper : IDisposable
 {
     private readonly object _sync = new();
-    private readonly OpusDecoder _decoder;
+    private readonly IOpusDecoder _decoder;
+    private readonly int _sampleRate;
     private bool _disposed;
 
     public OpusDecoderWrapper(
         int sampleRate = ProtocolConstants.SampleRate,
         int channels = ProtocolConstants.Channels)
     {
-        _decoder = new OpusDecoder(sampleRate, channels);
+        OpusCodecFactory.AttemptToUseNativeLibrary = false;
+        _sampleRate = sampleRate;
+        _decoder = OpusCodecFactory.CreateDecoder(sampleRate, channels);
     }
 
     public int DecodeFrame(ReadOnlySpan<byte> opusPayload, Span<short> pcmOut, int maxSamples = ProtocolConstants.MaxFrameSamples)
@@ -122,15 +133,15 @@ public sealed class OpusDecoderWrapper : IDisposable
 
             try
             {
-                var expectedSamples = OpusPacketInfo.GetNumSamples(_decoder, opusPayload);
+                var expectedSamples = OpusPacketInfo.GetNumSamples(opusPayload, _sampleRate);
                 if (expectedSamples > 0 && expectedSamples <= pcmOut.Length)
                 {
-                    return _decoder.Decode(opusPayload, pcmOut, expectedSamples, decodeFec: false);
+                    return _decoder.Decode(opusPayload, pcmOut, expectedSamples, decode_fec: false);
                 }
 
                 // Fallback stack buffer for packets larger than caller slice (up to 120 ms @ 16 kHz = 1920 samples)
                 Span<short> scratch = stackalloc short[1920];
-                var decoded = _decoder.Decode(opusPayload, scratch, scratch.Length, decodeFec: false);
+                var decoded = _decoder.Decode(opusPayload, scratch, scratch.Length, decode_fec: false);
                 var copyCount = Math.Min(decoded, pcmOut.Length);
                 scratch[..copyCount].CopyTo(pcmOut);
                 return copyCount;
@@ -159,7 +170,7 @@ public sealed class OpusDecoderWrapper : IDisposable
 
             try
             {
-                return _decoder.Decode(nextOpusPayload, pcmOut, target, decodeFec: true);
+                return _decoder.Decode(nextOpusPayload, pcmOut, target, decode_fec: true);
             }
             catch (OpusException)
             {
@@ -185,7 +196,7 @@ public sealed class OpusDecoderWrapper : IDisposable
 
             try
             {
-                return _decoder.Decode(ReadOnlySpan<byte>.Empty, pcmOut, target, decodeFec: false);
+                return _decoder.Decode(ReadOnlySpan<byte>.Empty, pcmOut, target, decode_fec: false);
             }
             catch (OpusException)
             {
@@ -201,7 +212,7 @@ public sealed class OpusDecoderWrapper : IDisposable
         {
             if (_disposed) return;
             _disposed = true;
-            _decoder.Dispose();
+            (_decoder as IDisposable)?.Dispose();
         }
     }
 }

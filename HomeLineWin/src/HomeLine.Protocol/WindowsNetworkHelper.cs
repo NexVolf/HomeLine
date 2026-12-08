@@ -246,7 +246,7 @@ public sealed partial class WindowsNetworkHelper
             Span<byte> m = stackalloc byte[4];
             maskIp.TryWriteBytes(m, out _);
             var maskBits = BinaryPrimitives.ReadUInt32BigEndian(m);
-            var prefixLen = int.PopCount(maskBits);
+            var prefixLen = uint.PopCount(maskBits);
             if (prefixLen < 20)
             {
                 continue;
