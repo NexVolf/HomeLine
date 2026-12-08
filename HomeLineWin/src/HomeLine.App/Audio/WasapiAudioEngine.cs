@@ -30,7 +30,6 @@ public sealed class WasapiAudioEngine : IPcmAudioBridge, IDisposable
     private readonly MMDeviceNotificationClient? _notificationClient;
 
     private WasapiRecorder? _recorderCapture;
-    private IWaveIn? _captureDevice;
     private IWavePlayer? _renderDevice;
     private volatile bool _isRunning;
     private volatile bool _isMicTestRunning;
@@ -356,7 +355,6 @@ public sealed class WasapiAudioEngine : IPcmAudioBridge, IDisposable
         var driverNote = InspectDriverNotes(capDev.FriendlyName, renderDev?.FriendlyName);
 
         WasapiRecorder? recorder = null;
-        IWaveIn? legacyCapture = null;
         _hardwareAecActive = false;
 
         if (_echoReductionEnabled && renderDev is not null)
@@ -404,8 +402,12 @@ public sealed class WasapiAudioEngine : IPcmAudioBridge, IDisposable
             }
             catch (Exception ex)
             {
-                _logger?.LogDebug(ex, "WasapiRecorderBuilder failed, using WasapiCapture");
-                legacyCapture = new WasapiCapture(capDev, useEventSync: true, audioBufferMillisecondsLength: 40);
+                _logger?.LogDebug(ex, "WasapiRecorderBuilder Communications failed, falling back to basic shared WasapiRecorder");
+                recorder = new WasapiRecorderBuilder()
+                    .WithDevice(capDev)
+                    .WithSharedMode()
+                    .WithBufferLength(40)
+                    .Build();
                 EchoCancellationStatus = _echoReductionEnabled
                     ? "WASAPI Shared + Software Echo Suppressor (Headphones recommended)"
                     : "WASAPI Shared (Echo Reduction Off)";
@@ -414,40 +416,23 @@ public sealed class WasapiAudioEngine : IPcmAudioBridge, IDisposable
 
         PrepareCaptureConverter(capMix);
 
-        if (recorder is not null)
+        recorder.DataAvailable += (buffer, flags, _, _) =>
         {
-            recorder.DataAvailable += (buffer, flags, _, _) =>
+            if ((flags & AudioClientBufferFlags.Silent) == 0)
             {
-                if ((flags & AudioClientBufferFlags.Silent) == 0)
-                {
-                    OnCaptureDataAvailable(buffer, capMix);
-                }
-            };
-            recorder.RecordingStopped += (_, e) =>
-            {
-                if (e.Exception is not null && (_isRunning || _isMicTestRunning))
-                {
-                    _logger?.LogWarning(e.Exception, "WASAPI recorder stopped unexpectedly");
-                    ScheduleHotplugRebuild();
-                }
-            };
-            recorder.StartRecording();
-            _recorderCapture = recorder;
-        }
-        else if (legacyCapture is not null)
+                OnCaptureDataAvailable(buffer, capMix);
+            }
+        };
+        recorder.RecordingStopped += (_, e) =>
         {
-            legacyCapture.DataAvailable += (_, e) => OnCaptureDataAvailable(e.Buffer.AsSpan(0, e.BytesRecorded), capMix);
-            legacyCapture.RecordingStopped += (_, e) =>
+            if (e.Exception is not null && (_isRunning || _isMicTestRunning))
             {
-                if (e.Exception is not null && (_isRunning || _isMicTestRunning))
-                {
-                    _logger?.LogWarning(e.Exception, "WASAPI capture stopped unexpectedly");
-                    ScheduleHotplugRebuild();
-                }
-            };
-            legacyCapture.StartRecording();
-            _captureDevice = legacyCapture;
-        }
+                _logger?.LogWarning(e.Exception, "WASAPI recorder stopped unexpectedly");
+                ScheduleHotplugRebuild();
+            }
+        };
+        recorder.StartRecording();
+        _recorderCapture = recorder;
 
         var outPart = renderMix is null ? "Test Mode" : $"{ActiveOutputName} ({renderMix.SampleRate}Hz {renderMix.Channels}ch {renderMix.Encoding})";
         ActiveFormatSummary = $"IN: {capDev.FriendlyName} ({capMix.SampleRate}Hz {capMix.Channels}ch {capMix.BitsPerSample}b {capMix.Encoding}) | OUT: {outPart} | AEC: {EchoCancellationStatus} | Driver: {driverNote}";
@@ -492,7 +477,7 @@ public sealed class WasapiAudioEngine : IPcmAudioBridge, IDisposable
                 {
                     _captureResampleOut = new float[expectedOut];
                 }
-                outSamples = _captureResampler.Read(_captureResampleOut, 0, Math.Min(expectedOut, _captureResampleOut.Length));
+                outSamples = _captureResampler.Read(_captureResampleOut.AsSpan(0, Math.Min(expectedOut, _captureResampleOut.Length)));
                 resampledFloat = _captureResampleOut.AsSpan(0, outSamples);
             }
             else
@@ -753,10 +738,6 @@ public sealed class WasapiAudioEngine : IPcmAudioBridge, IDisposable
         try { _recorderCapture?.Dispose(); } catch { }
         _recorderCapture = null;
 
-        try { _captureDevice?.StopRecording(); } catch { }
-        try { _captureDevice?.Dispose(); } catch { }
-        _captureDevice = null;
-
         try { _renderDevice?.Stop(); } catch { }
         try { _renderDevice?.Dispose(); } catch { }
         _renderDevice = null;
@@ -858,7 +839,7 @@ public sealed class WasapiAudioEngine : IPcmAudioBridge, IDisposable
             if (_resampler is not null)
             {
                 _monoSource.SetBuffer(_floatIn, inSamplesNeeded);
-                generatedFrames = _resampler.Read(_floatOut, 0, Math.Min(outFramesNeeded, _floatOut.Length));
+                generatedFrames = _resampler.Read(_floatOut.AsSpan(0, Math.Min(outFramesNeeded, _floatOut.Length)));
                 monoFrames = _floatOut.AsSpan(0, generatedFrames);
             }
             else

@@ -41,13 +41,11 @@ public sealed class ToastNotifierService : IDisposable
                 .AddButton(new ToastButton()
                     .SetContent("Accept")
                     .AddArgument("action", "accept")
-                    .AddArgument("callId", callId)
-                    .SetActivationType(ToastActivationType.Foreground))
+                    .AddArgument("callId", callId))
                 .AddButton(new ToastButton()
                     .SetContent("Decline")
                     .AddArgument("action", "decline")
-                    .AddArgument("callId", callId)
-                    .SetActivationType(ToastActivationType.Foreground))
+                    .AddArgument("callId", callId))
                 .Show(toast =>
                 {
                     toast.Tag = IncomingToastTag;
