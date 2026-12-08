@@ -1,0 +1,24 @@
+<Project>
+  <PropertyGroup>
+    <Company>NexVolf</Company>
+    <Product>HomeLine</Product>
+    <Authors>HomeLine Contributors</Authors>
+    <Copyright>Copyright (c) 2026 NexVolf / HomeLine Contributors</Copyright>
+    <RepositoryUrl>https://github.com/NexVolf/HomeLine</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/NexVolf/HomeLine</PackageProjectUrl>
+    <NeutralLanguage>en-US</NeutralLanguage>
+
+    <HomeLineVersion Condition="'$(VERSION)' != ''">$(VERSION.TrimStart('v', 'V').Split('-')[0])</HomeLineVersion>
+    <HomeLineVersion Condition="'$(HomeLineVersion)' == ''">1.0.0</HomeLineVersion>
+    <Version Condition="'$(Version)' == '' or '$(Version)' == '1.0.0'">$(HomeLineVersion)</Version>
+    <InformationalVersion Condition="'$(VERSION)' != ''">$(VERSION.TrimStart('v', 'V'))</InformationalVersion>
+    <InformationalVersion Condition="'$(InformationalVersion)' == ''">$(Version)</InformationalVersion>
+    <AssemblyVersion>$(HomeLineVersion).0</AssemblyVersion>
+    <FileVersion>$(HomeLineVersion).0</FileVersion>
+
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,34 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Pure managed C# Opus codec (net8.0, no native opus.dll needed on x64 or ARM64) -->
+    <PackageVersion Include="Concentus" Version="2.2.3" />
+
+    <!-- WASAPI capture/render (AudioClientProperties Communications, AEC control, MediaFoundation AAC, resampler) -->
+    <PackageVersion Include="NAudio" Version="3.3.0" />
+
+    <!-- Pure C# mDNS / DNS-SD (_homeline._tcp) without Apple Bonjour Service install -->
+    <PackageVersion Include="Makaretu.Dns.Multicast" Version="0.27.0" />
+
+    <!-- Unpackaged desktop toast notifications (Accept/Decline + COM activator) -->
+    <PackageVersion Include="CommunityToolkit.WinUI.Notifications" Version="7.1.2" />
+
+    <!-- Native WPF taskbar tray icon targeting net10.0-windows7.0 -->
+    <PackageVersion Include="H.NotifyIcon.Wpf" Version="2.4.1" />
+
+    <!-- GDI+ badge icon composition matching .NET 10 LTS servicing band -->
+    <PackageVersion Include="System.Drawing.Common" Version="10.0.15" />
+
+    <!-- Rolling file + debug buffer structured logging matching .NET 10 LTS -->
+    <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
+
+    <!-- xUnit unit test framework + Visual Studio / dotnet test adapter -->
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageVersion Include="xunit" Version="2.9.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
+  </ItemGroup>
+</Project>

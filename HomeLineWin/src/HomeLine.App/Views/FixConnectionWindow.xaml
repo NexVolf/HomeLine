@@ -1,0 +1,74 @@
+<Window x:Class="HomeLine.App.Views.FixConnectionWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Fix Connection"
+        Width="480" Height="560"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="22">
+            <TextBlock Text="Connection &amp; Permissions" FontSize="22" FontWeight="Bold" />
+            <TextBlock Text="HomeLine works completely offline over your local WiFi network." Foreground="#6E6E73" Margin="0,4,0,16" />
+
+            <!-- Firewall Check -->
+            <Border Style="{StaticResource FlatGroupCardStyle}" Margin="0,0,0,12">
+                <StackPanel>
+                    <Grid>
+                        <TextBlock Text="Windows Defender Firewall" FontWeight="SemiBold" />
+                        <TextBlock x:Name="FwBadge" Text="Checking" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                    </Grid>
+                    <TextBlock x:Name="FwDesc" Text="Inbound TCP 45455, UDP 45454, and HomeLine.exe audio ports across Private/Public/Domain profiles."
+                               Foreground="#6E6E73" TextWrapping="Wrap" Margin="0,6,0,10" />
+                    <Button x:Name="FixFwBtn" Content="Allow HomeLine in Windows Firewall (Admin)"
+                            Style="{StaticResource PrimaryGreenButtonStyle}" Click="FixFwBtn_Click" />
+                </StackPanel>
+            </Border>
+
+            <!-- Network Profile -->
+            <Border Style="{StaticResource FlatGroupCardStyle}" Margin="0,0,0,12">
+                <StackPanel>
+                    <Grid>
+                        <TextBlock Text="WiFi Network Profile" FontWeight="SemiBold" />
+                        <TextBlock x:Name="NetProfBadge" Text="Private" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                    </Grid>
+                    <TextBlock x:Name="NetProfDesc"
+                               Text="Private is recommended. If Windows sets your home WiFi to Public, the HomeLine firewall rule covers Public profile automatically."
+                               Foreground="#6E6E73" TextWrapping="Wrap" Margin="0,6,0,0" />
+                </StackPanel>
+            </Border>
+
+            <!-- Microphone Privacy -->
+            <Border Style="{StaticResource FlatGroupCardStyle}" Margin="0,0,0,12">
+                <StackPanel>
+                    <Grid>
+                        <TextBlock Text="Microphone Access" FontWeight="SemiBold" />
+                        <TextBlock x:Name="MicBadge" Text="OK" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                    </Grid>
+                    <TextBlock x:Name="MicDesc" Text="Checking desktop microphone permission..."
+                               Foreground="#6E6E73" TextWrapping="Wrap" Margin="0,6,0,10" />
+                    <Button x:Name="MicSettingsBtn" Content="Open Windows Microphone Privacy"
+                            Style="{StaticResource SubtlePillButtonStyle}" Click="MicSettingsBtn_Click" />
+                </StackPanel>
+            </Border>
+
+            <!-- Adapters & Discovery -->
+            <Border Style="{StaticResource FlatGroupCardStyle}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="Network Adapters &amp; Discovery" FontWeight="SemiBold" Margin="0,0,0,6" />
+                    <TextBlock x:Name="DiscoverySummary" Text="mDNS / UDP discovery status" Foreground="#6E6E73" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <TextBlock x:Name="AdapterSummary" Text="Adapters..." FontSize="12" Foreground="#6E6E73" TextWrapping="Wrap" Margin="0,0,0,10" />
+                    <Button Content="Run Discovery Scan Now" Style="{StaticResource PrimaryGreenButtonStyle}" Click="ScanBtn_Click" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource FlatGroupCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Router &amp; VPN Tip" FontWeight="SemiBold" Margin="0,0,0,4" />
+                    <TextBlock Text="If devices on the same WiFi cannot see each other, turn OFF AP Isolation / Client Isolation / Guest WiFi in your router settings, and pause any split-tunnel VPN."
+                               Foreground="#6E6E73" TextWrapping="Wrap" FontSize="12" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Window>

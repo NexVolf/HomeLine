@@ -1,0 +1,101 @@
+<Window x:Class="HomeLine.App.Views.DebugWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="HomeLine Diagnostics &amp; Debug"
+        Width="780" Height="640"
+        WindowStartupLocation="CenterScreen">
+
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Header & Actions -->
+        <Grid Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="HomeLine Network &amp; Audio Diagnostics" FontSize="19" FontWeight="Bold" />
+                <TextBlock x:Name="UuidSubtitle" Text="" FontSize="12" Foreground="#6E6E73" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Copy My Link" Style="{StaticResource SubtlePillButtonStyle}" Click="CopyMyLink_Click" Margin="0,0,8,0" />
+                <Button Content="Share Logs (ZIP)" Style="{StaticResource PrimaryGreenButtonStyle}" Click="ShareLogs_Click" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Live Telemetry Card -->
+        <Border Grid.Row="1" Style="{StaticResource FlatGroupCardStyle}" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock x:Name="VoiceMetricsLine" Text="Idle" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold" />
+                <TextBlock x:Name="AudioDeviceLine" Text="WASAPI: Idle" FontFamily="Consolas" FontSize="11" Foreground="#6E6E73" TextWrapping="Wrap" Margin="0,4,0,6" />
+                <ProgressBar x:Name="DebugMicBar" Minimum="0" Maximum="1" Height="6" Foreground="#28CD41" Background="#E5E5EA" />
+            </StackPanel>
+        </Border>
+
+        <!-- Add by IP / QR / Share Link (intentionally inside Debug Window only) -->
+        <Border Grid.Row="2" Style="{StaticResource FlatGroupCardStyle}" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Add Peer (IP, homeline:// URI, or QR JSON):" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0" />
+                <TextBox x:Name="ManualPeerBox" Grid.Column="1" Style="{StaticResource MinimalTextBoxStyle}" Margin="0,0,8,0" />
+                <Button Grid.Column="2" Content="Probe &amp; Add" Style="{StaticResource PrimaryGreenButtonStyle}" Click="AddPeerBtn_Click" />
+            </Grid>
+        </Border>
+
+        <!-- Adapters, Peers & Logs -->
+        <Grid Grid.Row="3">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="140" />
+                <RowDefinition Height="10" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" BorderBrush="#E5E5EA" BorderThickness="1" CornerRadius="10" Padding="8">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="Active IPv4 Adapters" FontWeight="SemiBold" FontSize="12" Margin="0,0,0,4" />
+                        <ListBox x:Name="AdaptersBox" Grid.Row="1" BorderThickness="0" Background="Transparent" FontFamily="Consolas" FontSize="11" />
+                    </Grid>
+                </Border>
+
+                <Border Grid.Column="2" BorderBrush="#E5E5EA" BorderThickness="1" CornerRadius="10" Padding="8">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="Discovered Peers &amp; Source" FontWeight="SemiBold" FontSize="12" Margin="0,0,0,4" />
+                        <ListBox x:Name="PeersBox" Grid.Row="1" BorderThickness="0" Background="Transparent" FontFamily="Consolas" FontSize="11" />
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <Border Grid.Row="2" BorderBrush="#E5E5EA" BorderThickness="1" CornerRadius="10" Padding="8">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="Last 200 Log Lines (HomeLinePower / HomeLinePopup)" FontWeight="SemiBold" FontSize="12" Margin="0,0,0,4" />
+                    <ListBox x:Name="LogsBox" Grid.Row="1" BorderThickness="0" Background="Transparent" FontFamily="Consolas" FontSize="11" />
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

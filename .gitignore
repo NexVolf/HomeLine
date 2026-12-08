@@ -23,7 +23,9 @@ captures/
 */.build/
 .swiftpm/
 *.dmg
-*.app/
+HomeLineMac/**/*.app/
+/*.app/
+!HomeLineWin/src/HomeLine.App/
 *.dSYM/
 *.dSYM
 DerivedData/
@@ -56,3 +58,16 @@ recordings/
 # Required Gradle wrapper JAR
 !gradle/wrapper/gradle-wrapper.jar
 !app/src/main/res/raw/*.wav
+
+# .NET / Windows build & installer outputs (keep bundled WAV asset)
+obj/
+*/obj/
+TestResults/
+*.user
+*.suo
+*.vs/
+HomeLineWin/dist/
+HomeLine-windows-*.exe
+HomeLine-windows-*.zip
+HomeLine-windows-*.sha256
+!HomeLineWin/src/HomeLine.App/Assets/*.wav

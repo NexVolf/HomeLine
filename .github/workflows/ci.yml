@@ -88,3 +88,39 @@ jobs:
           path: HomeLineMac/build/HomeLine.dmg
           retention-days: 7
           if-no-files-found: error
+
+  windows:
+    name: Windows WPF App, Unit Tests & Loopback Smoke Test
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Ensure Inno Setup 6 is installed
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+
+      - name: Build, test, run LoopbackTest, and package Windows x64
+        shell: pwsh
+        run: |
+          & HomeLineWin/scripts/build.ps1 -Version 1.0.0 -Arch x64
+
+      - name: Upload Windows installer & portable artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: HomeLine-Windows-x64
+          path: |
+            HomeLineWin/dist/HomeLine-windows-x64-*-setup.exe
+            HomeLineWin/dist/HomeLine-windows-x64-*-portable.zip
+          retention-days: 7
+          if-no-files-found: error

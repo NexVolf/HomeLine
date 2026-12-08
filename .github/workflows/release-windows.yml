@@ -1,0 +1,95 @@
+name: Release Windows
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    name: Build & Publish Windows x64 & ARM64 Installers
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Parse version from git tag
+        id: version
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $ver = $tag.TrimStart('v', 'V')
+          $core = ($ver -split '-')[0]
+          if ($core -notmatch '^\d+\.\d+\.\d+$') {
+            Write-Error "Tag '$tag' must follow semantic versioning vMAJOR.MINOR.PATCH (for example v1.0.1)."
+            exit 1
+          }
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "version_name=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Set up .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Ensure Inno Setup 6 is installed
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          if (-not (Test-Path $iscc)) {
+            throw "Inno Setup 6 ISCC.exe was not found after install."
+          }
+
+      - name: Build, test, and package x64 & ARM64 releases
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.tag }}
+        run: |
+          & HomeLineWin/scripts/build.ps1 -Version "${{ steps.version.outputs.tag }}" -Arch both
+
+      - name: Publish Windows release assets
+        id: publish_win
+        continue-on-error: true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            HomeLineWin/dist/HomeLine-windows-x64-${{ github.ref_name }}-setup.exe
+            HomeLineWin/dist/HomeLine-windows-x64-${{ github.ref_name }}-setup.exe.sha256
+            HomeLineWin/dist/HomeLine-windows-x64-${{ github.ref_name }}-portable.zip
+            HomeLineWin/dist/HomeLine-windows-x64-${{ github.ref_name }}-portable.zip.sha256
+            HomeLineWin/dist/HomeLine-windows-arm64-${{ github.ref_name }}-setup.exe
+            HomeLineWin/dist/HomeLine-windows-arm64-${{ github.ref_name }}-setup.exe.sha256
+            HomeLineWin/dist/HomeLine-windows-arm64-${{ github.ref_name }}-portable.zip
+            HomeLineWin/dist/HomeLine-windows-arm64-${{ github.ref_name }}-portable.zip.sha256
+
+      - name: Back off briefly if concurrent workflow created release
+        if: steps.publish_win.outcome == 'failure'
+        shell: pwsh
+        run: Start-Sleep -Seconds 10
+
+      - name: Retry publishing Windows release assets
+        if: steps.publish_win.outcome == 'failure'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            HomeLineWin/dist/HomeLine-windows-x64-${{ github.ref_name }}-setup.exe
+            HomeLineWin/dist/HomeLine-windows-x64-${{ github.ref_name }}-setup.exe.sha256
+            HomeLineWin/dist/HomeLine-windows-x64-${{ github.ref_name }}-portable.zip
+            HomeLineWin/dist/HomeLine-windows-x64-${{ github.ref_name }}-portable.zip.sha256
+            HomeLineWin/dist/HomeLine-windows-arm64-${{ github.ref_name }}-setup.exe
+            HomeLineWin/dist/HomeLine-windows-arm64-${{ github.ref_name }}-setup.exe.sha256
+            HomeLineWin/dist/HomeLine-windows-arm64-${{ github.ref_name }}-portable.zip
+            HomeLineWin/dist/HomeLine-windows-arm64-${{ github.ref_name }}-portable.zip.sha256

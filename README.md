@@ -2,11 +2,12 @@
 
 [![Latest Release](https://img.shields.io/github/v/release/NexVolf/HomeLine?label=Download%20Latest&color=28CD41)](https://github.com/NexVolf/HomeLine/releases/latest)
 
-**HomeLine** is an offline, local-WiFi voice calling suite with full Android <-> macOS interoperability:
+**HomeLine** is an offline, local-WiFi voice calling suite with full **Android <-> macOS <-> Windows** interoperability:
 - **Android** (`app/`): Kotlin + Jetpack Compose (minSdk 26, targetSdk 34)
 - **macOS** (`HomeLineMac/`): Swift + SwiftUI menu bar app (macOS 13+, Universal `arm64` + `x86_64`)
+- **Windows** (`HomeLineWin/`): .NET 10 WPF tray & calling app (Windows 10 19041+ / Windows 11, `x64` & `ARM64`)
 
-Make real-time voice calls between phones and Macs on the same WiFi network or hotspot — **no internet, no SIM card, no phone numbers, and no external servers required.**
+Make real-time voice calls between phones, Macs, and Windows PCs on the same WiFi network or hotspot — **no internet, no SIM card, no phone numbers, and no external servers required.**
 
 ---
 
@@ -32,7 +33,7 @@ Make real-time voice calls between phones and Macs on the same WiFi network or h
 
 ## Download
 
-Get the latest prebuilt **Android APK** (`HomeLine-android-vX.Y.Z.apk`) and **macOS DMG** (`HomeLine-mac-vX.Y.Z.dmg`) from:
+Get the latest prebuilt **Android APK** (`HomeLine-android-vX.Y.Z.apk`), **macOS DMG** (`HomeLine-mac-vX.Y.Z.dmg`), and **Windows Installer / Portable ZIP** (`HomeLine-windows-x64-vX.Y.Z-setup.exe`, `HomeLine-windows-arm64-vX.Y.Z-setup.exe`) from:
 - **[GitHub Latest Release](https://github.com/NexVolf/HomeLine/releases/latest)**
 
 ---
@@ -61,6 +62,12 @@ Get the latest prebuilt **Android APK** (`HomeLine-android-vX.Y.Z.apk`) and **ma
      xattr -dr com.apple.quarantine /Applications/HomeLine.app
      ```
 3. Grant **Microphone** and **Local Network** permissions when prompted (or under **System Settings -> Privacy & Security**).
+
+### Windows Setup
+1. Download `HomeLine-windows-x64-vX.Y.Z-setup.exe` (or `arm64` on Snapdragon/ARM64 PCs) or the `-portable.zip` archive.
+2. Run the installer (installs per-user cleanly with optional Start-at-login and Desktop shortcut).
+3. On first launch, complete onboarding and click **Allow HomeLine in Windows Firewall** (or open **Check -> Allow HomeLine in Windows Firewall**) so Windows Defender Firewall permits incoming WiFi calls across Private and Public WiFi profiles.
+4. Ensure **Settings -> Privacy & security -> Microphone -> Let desktop apps access your microphone** is enabled.
 
 ---
 
@@ -105,6 +112,16 @@ VERSION=1.0.0 ./scripts/build_app.sh
 # Outputs: HomeLineMac/build/HomeLine.app and HomeLineMac/build/HomeLine.dmg
 ```
 
+### Windows
+Requires **.NET 10 SDK** (and optionally **Inno Setup 6** for `-setup.exe`) on Windows 10/11:
+```powershell
+cd HomeLineWin
+dotnet test HomeLine.sln --configuration Release
+dotnet run --project tools/HomeLine.LoopbackTest/HomeLine.LoopbackTest.csproj --configuration Release
+.\scripts\build.ps1 -Version 1.0.0 -Arch x64
+# Outputs: HomeLineWin/dist/HomeLine-windows-x64-v1.0.0-setup.exe and -portable.zip
+```
+
 ---
 
 ## Release Signing & GitHub Secrets Setup
@@ -140,12 +157,12 @@ versionCode = MAJOR * 10000 + MINOR * 100 + PATCH
 ```
 For example: `v1.0.0` -> `versionName = "1.0.0"`, `versionCode = 10000`; `v1.2.3` -> `versionName = "1.2.3"`, `versionCode = 10203`.
 
-To publish both signed Android APK and Universal macOS DMG to GitHub Releases:
+To publish Android APK, Universal macOS DMG, and Windows x64/ARM64 installers + portable ZIPs to GitHub Releases:
 ```bash
 git tag v1.0.1
 git push origin v1.0.1
 ```
-Both [release-android.yml](.github/workflows/release-android.yml) and [release-mac.yml](.github/workflows/release-mac.yml) trigger on `v*`, run tests, build artifacts + `.sha256` checksums, and attach all files to the GitHub Release.
+[release-android.yml](.github/workflows/release-android.yml), [release-mac.yml](.github/workflows/release-mac.yml), and [release-windows.yml](.github/workflows/release-windows.yml) trigger on `v*`, run tests, build artifacts + `.sha256` checksums, and attach all files to the GitHub Release.
 
 ---
 

@@ -1,6 +1,6 @@
 # HomeLine Network Protocol Specification (v2 / v2.2)
 
-HomeLine Android and macOS use an identical, zero-internet LAN protocol over the active local WiFi or hotspot interface.
+HomeLine Android, macOS, and Windows use an identical, zero-internet LAN protocol over the active local WiFi or hotspot interface.
 
 ---
 

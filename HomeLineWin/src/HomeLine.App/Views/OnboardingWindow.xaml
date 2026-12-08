@@ -1,0 +1,82 @@
+<Window x:Class="HomeLine.App.Views.OnboardingWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Welcome to HomeLine"
+        Width="480" Height="500"
+        WindowStartupLocation="CenterScreen"
+        ResizeMode="NoResize">
+
+    <Grid Margin="28">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel>
+            <TextBlock Text="HomeLine" FontSize="13" FontWeight="SemiBold" Foreground="#28CD41" />
+            <TextBlock x:Name="StepTitleText" Text="Choose your display name" FontSize="24" FontWeight="Bold" Margin="0,4,0,0" />
+            <TextBlock x:Name="StepProgressText" Text="Step 1 of 4" FontSize="12" Foreground="#6E6E73" Margin="0,4,0,18" />
+        </StackPanel>
+
+        <!-- Step 1: Name -->
+        <StackPanel x:Name="Step1Panel" Grid.Row="1" VerticalAlignment="Center">
+            <Border Style="{StaticResource FlatGroupCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="How other HomeLine devices see you on WiFi" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <TextBox x:Name="NameInputBox" Style="{StaticResource MinimalTextBoxStyle}" MaxLength="32"
+                             AutomationProperties.Name="Your display name" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <!-- Step 2: Mic Test -->
+        <StackPanel x:Name="Step2Panel" Grid.Row="1" VerticalAlignment="Center" Visibility="Collapsed">
+            <Border Style="{StaticResource FlatGroupCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Microphone &amp; Speaker check" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <TextBlock x:Name="MicPrivacyInfoText" Text="Speak normally to test your microphone level."
+                               TextWrapping="Wrap" Foreground="#6E6E73" Margin="0,0,0,12" />
+                    <ProgressBar x:Name="MicLevelBar" Minimum="0" Maximum="1" Height="10" Foreground="#28CD41" Background="#E5E5EA" Margin="0,0,0,12" />
+                    <StackPanel Orientation="Horizontal">
+                        <Button x:Name="MicTestBtn" Content="Test Microphone" Style="{StaticResource PrimaryGreenButtonStyle}" Click="MicTestBtn_Click" Margin="0,0,10,0" />
+                        <Button x:Name="SpeakerTestBtn" Content="Test Speaker" Style="{StaticResource SubtlePillButtonStyle}" Click="SpeakerTestBtn_Click" Margin="0,0,10,0" />
+                        <Button x:Name="OpenMicPrivacyBtn" Content="Open Mic Privacy" Style="{StaticResource SubtlePillButtonStyle}" Visibility="Collapsed" Click="OpenMicPrivacyBtn_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <!-- Step 3: Network & Firewall -->
+        <StackPanel x:Name="Step3Panel" Grid.Row="1" VerticalAlignment="Center" Visibility="Collapsed">
+            <Border Style="{StaticResource FlatGroupCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Local WiFi Discovery &amp; Firewall" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <TextBlock x:Name="FirewallStatusText" Text="Checking Windows Firewall &amp; WiFi profile..." TextWrapping="Wrap" Foreground="#6E6E73" Margin="0,0,0,10" />
+                    <TextBlock x:Name="DiscoveredPeersSummaryText" Text="Nearby HomeLine devices found: 0" FontWeight="SemiBold" Margin="0,0,0,12" />
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="Test Discovery" Style="{StaticResource PrimaryGreenButtonStyle}" Click="TestDiscoveryBtn_Click" Margin="0,0,10,0" />
+                        <Button x:Name="AllowFirewallBtn" Content="Allow in Windows Firewall" Style="{StaticResource SubtlePillButtonStyle}" Click="AllowFirewallBtn_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <!-- Step 4: Start at login -->
+        <StackPanel x:Name="Step4Panel" Grid.Row="1" VerticalAlignment="Center" Visibility="Collapsed">
+            <Border Style="{StaticResource FlatGroupCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Ready in the background" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <TextBlock Text="HomeLine runs quietly in the Windows system tray so incoming WiFi calls ring instantly." TextWrapping="Wrap" Foreground="#6E6E73" Margin="0,0,0,14" />
+                    <CheckBox x:Name="StartAtLoginCheck" Content="Start HomeLine automatically when I sign in to Windows" IsChecked="True" FontWeight="Medium" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <!-- Footer -->
+        <Grid Grid.Row="2" Margin="0,18,0,0">
+            <Button x:Name="BackBtn" Content="Back" Style="{StaticResource SubtlePillButtonStyle}" HorizontalAlignment="Left" Visibility="Collapsed" Click="BackBtn_Click" />
+            <Button x:Name="NextBtn" Content="Continue" Style="{StaticResource PrimaryGreenButtonStyle}" HorizontalAlignment="Right" Click="NextBtn_Click" />
+        </Grid>
+    </Grid>
+</Window>
